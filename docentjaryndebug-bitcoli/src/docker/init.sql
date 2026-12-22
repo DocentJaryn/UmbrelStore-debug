@@ -1,36 +1,14 @@
+-- Schéma pro novou instalaci. Spouští se nad databází z MYSQL_DATABASE.
+-- Hodnoty '#generate#' nahradí aplikace při prvním spuštění náhodnými.
+-- Při změně schématu zvyšte DB_VERSION v constants.php a doplňte migrate_db().
+
 SET NAMES utf8mb4;
-
-CREATE DATABASE IF NOT EXISTS bitcoliv2
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_general_ci;
-
-USE bitcoliv2;
-
-DELIMITER //
-
-CREATE FUNCTION random_string(len INT)
-RETURNS VARCHAR(255)
-DETERMINISTIC
-BEGIN
-  DECLARE chars VARCHAR(62) DEFAULT 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  DECLARE result VARCHAR(255) DEFAULT '';
-  DECLARE i INT DEFAULT 0;
-
-  WHILE i < len DO
-    SET result = CONCAT(result, SUBSTRING(chars, FLOOR(RAND()*62)+1, 1));
-    SET i = i + 1;
-  END WHILE;
-
-  RETURN result;
-END //
-
-DELIMITER ;
-
 
 CREATE TABLE IF NOT EXISTS applog (
   dt datetime DEFAULT current_timestamp(),
   param1 text DEFAULT NULL,
-  param2 text DEFAULT NULL
+  param2 text DEFAULT NULL,
+  KEY idx_dt (dt)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
@@ -47,6 +25,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   expiration datetime DEFAULT NULL,
   encrypt_key binary(32) DEFAULT NULL,
   decrypt_key binary(32) DEFAULT NULL,
+  confirmed tinyint NOT NULL DEFAULT 0,
   PRIMARY KEY (sid),
   UNIQUE KEY sid_UNIQUE (sid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -74,7 +53,9 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   `ext_info` text DEFAULT NULL,
   PRIMARY KEY (`idx`),
   UNIQUE KEY `IDX_UNIQUE` (`idx`),
-  UNIQUE KEY `IDX_payment_hash` (`payment_hash`,`payment_status`)
+  UNIQUE KEY `IDX_payment_hash` (`payment_hash`,`payment_status`),
+  KEY `idx_user_status` (`user_idx`,`payment_status`),
+  KEY `idx_status` (`payment_status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `used_nonces` (
@@ -149,7 +130,7 @@ CREATE TABLE `backup_nodes` (
 INSERT INTO `config` (`id`, `value`, `description`) VALUES ('settle_index', '1', 'Index poslední zpracované LND transakce');
 INSERT INTO `config` (`id`, `value`, `description`) VALUES ('node_name', 'default name', 'Název serveru');
 INSERT INTO `config` (`id`, `value`, `description`) VALUES ('terms', '{\n    \"lng\": {\n        \"en\": \"This wallet is operated for a small circle of acquaintances and is intended primarily for everyday Lightning payments.\\r\\nI recommend storing only small amounts in it.\\r\\nIn the event of service termination, notice will be provided at least 90 days in advance.\",\n        \"cs\": \"Tato peněženka je provozována pro úzký okruh známých a slouží primárně pro běžné Lightning platby.\\r\\nDoporučuji v ní uchovávat pouze menší částky.\\r\\nV případě ukončení provozu bude upozornění zveřejněno minimálně 90 dní předem.\"\n    },\n    \"node_pub_key\": \"\",\n    \"max_balance_sat\": 0,\n    \"fee_ppm\": 0\n}', 'podmínky používání');
-INSERT INTO `config` (`id`, `value`, `description`) VALUES ('backup_pswd', random_string(15), 'Heslo pro zálohování na mém serveru');
+INSERT INTO `config` (`id`, `value`, `description`) VALUES ('backup_pswd', '#generate#', 'Heslo pro zálohování na mém serveru');
 
 INSERT INTO `user_group` (`level`, `max_balance_sat`, `fee_ppm`, `name`) VALUES ('0', '0', '0', 'Low trust');
 INSERT INTO `user_group` (`level`, `max_balance_sat`, `fee_ppm`, `name`) VALUES ('1', '10000', '0', 'New');
@@ -157,16 +138,9 @@ INSERT INTO `user_group` (`level`, `max_balance_sat`, `fee_ppm`, `name`) VALUES 
 INSERT INTO `user_group` (`level`, `max_balance_sat`, `fee_ppm`, `name`) VALUES ('3', '1000000', '0', 'Trusted');
 INSERT INTO `user_group` (`level`, `max_balance_sat`, `fee_ppm`, `name`) VALUES ('4', '1000000', '0', 'Full');
 
-INSERT INTO `invitations` (`level`, `id`, `description`, `cnt`, `used`, `created`) VALUES ('1', random_string(15), 'Default invitation', '100', '0', now());
+INSERT INTO `invitations` (`level`, `id`, `description`, `cnt`, `used`, `created`) VALUES ('1', '#generate#', 'Default invitation', '100', '0', now());
 
 INSERT INTO `backup_nodes` (`url`, `ed_pub`, `pswd`, `description`) VALUES ('#defaultbackup#', '', '', 'Default backup server (no guarantee)');
 
-INSERT INTO `config` (`id`, `value`, `description`) VALUES ('db_version',   '1', 'DB schema version; compared with DB_VERSION constant in constants.php');
+INSERT INTO `config` (`id`, `value`, `description`) VALUES ('db_version',   '2', 'DB schema version; compared with DB_VERSION constant in constants.php');
 INSERT INTO `config` (`id`, `value`, `description`) VALUES ('db_upgrading', '0', '1 = DB schema migration in progress, app shows upgrading.php');
-
-/* 
-!!! Pouze pro usnadnění vývoje, v produkci se musí smazat !!!
-*/
-CREATE USER 'remoteuser'@'%' IDENTIFIED BY 'tajneheslo';
-GRANT ALL PRIVILEGES ON bitcoliv2.* TO 'remoteuser'@'%';
-FLUSH PRIVILEGES;
