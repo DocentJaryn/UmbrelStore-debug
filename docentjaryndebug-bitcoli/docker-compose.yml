@@ -14,7 +14,9 @@ services:
     ports:
       - "$APP_BITCOLI_API_PORT_DEBUG:27609"     # API pro klienty v místní síti
     environment: &env
-      BITCOLI_MYSQL_HOST: mariadb
+      # Jméno kontejneru, ne služby: "mariadb" by se v umbrel_main_network
+      # přeložilo na databázi jiné aplikace (např. ostré verze BitcoLi)
+      BITCOLI_MYSQL_HOST: docentjaryndebug-bitcoli_mariadb_1
       BITCOLI_MYSQL_DATABASE: bitcoliv2
       BITCOLI_MYSQL_USER: root
       BITCOLI_MYSQL_PSWD: secret
