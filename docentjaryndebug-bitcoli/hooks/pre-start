@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 
-# Delay booting BitcoLi Lightning Wallet until the API Tor Hidden Service is ready
+# Delay booting BitcoLi until the API Tor Hidden Service is ready
 
-HIDDEN_SERVICE_FILE="${TOR_DATA_DIR}/app-${APP_ID}-api/hostname"
+HIDDEN_SERVICE_DIR="${TOR_DATA_DIR}/app-${APP_ID}-api"
+HIDDEN_SERVICE_FILE="${HIDDEN_SERVICE_DIR}/hostname"
+
+# Adresář připojuje i aplikace. Kdyby ho založil Docker, patřil by rootovi
+# a Tor (uživatel 1000) by do něj nemohl zapisovat.
+mkdir -p "${HIDDEN_SERVICE_DIR}"
+chown 1000:1000 "${HIDDEN_SERVICE_DIR}"
+chmod 700 "${HIDDEN_SERVICE_DIR}"
 
 if [[ -f "${HIDDEN_SERVICE_FILE}" ]]; then
 	exit
 fi
 
-"${UMBREL_ROOT}/scripts/app" compose "${APP_ID}" up --detach mariadb
-"${UMBREL_ROOT}/scripts/app" compose "${APP_ID}" up --detach app
+# Tor nepotřebuje, aby aplikace běžela; adresu vytvoří hned
 "${UMBREL_ROOT}/scripts/app" compose "${APP_ID}" up --detach tor
 
 echo "App: ${APP_ID} - Generating Tor Hidden Service..."
 
-for attempt in $(seq 1 100); do
+for attempt in $(seq 1 600); do   # nejvýš minuta
 	if [[ -f "${HIDDEN_SERVICE_FILE}" ]]; then
 		echo "App: ${APP_ID} - Hidden service file created successfully!"
 		break
@@ -25,4 +31,3 @@ done
 if [[ ! -f "${HIDDEN_SERVICE_FILE}" ]]; then
 	echo "App: ${APP_ID} - Hidden service file wasn't created"
 fi
-
