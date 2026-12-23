@@ -2,7 +2,7 @@ manifestVersion: 1
 id: docentjaryndebug-bitcoli
 category: bitcoin
 name: DEBUG-BitcoLi2
-version: "0.1.3"
+version: "0.2.0"
 tagline: Lightning wallet for small groups (debug)
 icon: https://bitcoli.com/img/icon-bv2.svg
 description: >-
