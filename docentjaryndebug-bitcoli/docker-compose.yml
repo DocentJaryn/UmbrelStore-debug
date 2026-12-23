@@ -8,7 +8,7 @@ services:
       # Přihlášení do administrace obstarává Umbrel
 
   app:
-    image: docentjaryn/bitcoli-app:0.1.3@sha256:3bbd9334747c184d6c809182a631495d75e015f877fe9bff5164e8f3fec14f08
+    image: docentjaryn/bitcoli-app:0.2.0@sha256:8270e9e4cce6351528f444c3f61bed494470221d681ef78207958f847236d9a1
     user: "1000:1000"
     restart: on-failure
     ports:
@@ -44,7 +44,7 @@ services:
       database:
 
   worker:
-    image: docentjaryn/bitcoli-app:0.1.3@sha256:3bbd9334747c184d6c809182a631495d75e015f877fe9bff5164e8f3fec14f08
+    image: docentjaryn/bitcoli-app:0.2.0@sha256:8270e9e4cce6351528f444c3f61bed494470221d681ef78207958f847236d9a1
     user: "1000:1000"
     init: true
     restart: always
